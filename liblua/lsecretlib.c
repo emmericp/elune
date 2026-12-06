@@ -4,8 +4,10 @@
 /*
 ** Secret value library: an approximation of the World of Warcraft 12.x
 ** "secret values" system, built on elune's taint model. Behaviour follows
-** the Blizzard API documentation and warcraft.wiki.gg "Secret Values";
-** details not covered there (error texts, stdlib policies) are guesses.
+** the Blizzard API documentation and warcraft.wiki.gg "Secret Values", and
+** the behaviour and error texts seen by tainted code were checked in game
+** (WoW Forever 1.60.1). How untainted code handles secrets, and when tables
+** become forbidden, can't be observed from addon code and remain inferred.
 */
 
 #define LUA_LIB
@@ -68,7 +70,9 @@ static int secret_canaccessallvalues (lua_State *L) {
 }
 
 static int secret_canaccesstable (lua_State *L) {
-    luaL_checktype(L, 1, LUA_TTABLE);
+    if (lua_type(L, 1) != LUA_TTABLE) { /* not luaL_checktype: that rejects secret tables */
+        luaL_typerror(L, 1, lua_typename(L, LUA_TTABLE));
+    }
     lua_pushboolean(L, lua_cansecret(L) ||
                            (!lua_issecret(L, 1) && !(lua_gettablesecrecy(L, 1) & LUA_TABLESECRET_FORBIDDEN)));
     return 1;
@@ -243,7 +247,7 @@ static const struct {
     { NULL, "tostring", AT },
     { "string", "format", AT },
     { "string", "join", AT },
-    /* unconfirmed: in game, print goes to a chat frame that accepts secrets */
+    /* in game, print accepts secrets */
     { NULL, "print", AT | PT },
 };
 

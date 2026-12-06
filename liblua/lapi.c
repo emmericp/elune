@@ -267,14 +267,19 @@ static int canconvertsecret (lua_State *L) {
     return !(policy & LUA_SECRETARGS_NOTALLOWED) && (!luaR_istainted(L) || (policy & LUA_SECRETARGS_ALLOWTAINTED));
 }
 
+/* the running C function read a secret: its results become secret */
+static void markread (lua_State *L) {
+    if (currentpolicy(L) >= 0) {
+        L->ci->secretread = 1;
+    }
+}
+
 static void secretread (lua_State *L, const TValue *o, const char *conversion) {
     if (luaR_issecret(o)) {
         if (!canconvertsecret(L)) {
             luaG_secretconverror(L, o, conversion);
         }
-        if (currentpolicy(L) >= 0) {
-            L->ci->secretread = 1;
-        }
+        markread(L);
     }
 }
 
@@ -297,16 +302,14 @@ LUA_API int lua_isuserdata (lua_State *L, int idx) {
     return (ttisuserdata(o) || ttislightuserdata(o));
 }
 
-/* comparisons of secrets (unconfirmed for C functions; nil comparisons are allowed in Lua) */
+/* comparisons of secrets in C functions (rawequal, table.sort); comparing with nil is allowed */
 static void secretcompare (lua_State *L, const TValue *o1, const TValue *o2) {
     if ((luaR_issecret(o1) || luaR_issecret(o2)) && !ttisnil(o1) && !ttisnil(o2)) {
         const TValue *o = luaR_issecret(o1) ? o1 : o2;
         if (!canconvertsecret(L)) {
             luaG_secreterror(L, o, "compare");
         }
-        if (currentpolicy(L) >= 0) {
-            L->ci->secretread = 1;
-        }
+        markread(L);
     }
 }
 
@@ -370,8 +373,11 @@ LUA_API lua_Integer lua_tointeger (lua_State *L, int idx) {
 
 LUA_API int lua_toboolean (lua_State *L, int idx) {
     const TValue *o = index2adr(L, idx);
-    if (ttisboolean(o)) { /* other types are truth-tested by type alone */
-        secretread(L, o, "boolean");
+    if (ttisboolean(o) && luaR_issecret(o)) { /* other types are truth-tested by type alone */
+        if (!canconvertsecret(L)) {
+            luaG_secreterror(L, o, "perform boolean test on");
+        }
+        markread(L);
     }
     return !l_isfalse(o);
 }
@@ -410,7 +416,7 @@ static void checkforbidden (lua_State *L, Table *h) {
 LUA_API size_t lua_objlen (lua_State *L, int idx) {
     StkId o = index2adr(L, idx);
     if (luaR_issecret(o) && !canconvertsecret(L)) {
-        luaG_secreterror(L, o, "get length of"); /* unconfirmed */
+        luaG_secreterror(L, o, "get length of"); /* library functions reject secret tables earlier */
     }
     switch (ttype(o)) {
         case LUA_TSTRING:
@@ -456,6 +462,9 @@ LUA_API lua_State *lua_tothread (lua_State *L, int idx) {
 
 LUA_API const void *lua_topointer (lua_State *L, int idx) {
     StkId o = index2adr(L, idx);
+    if (luaR_issecret(o)) {
+        markread(L); /* tostring(secretTable) returns a secret */
+    }
     switch (ttype(o)) {
         case LUA_TTABLE:
             return hvalue(o);
@@ -643,6 +652,9 @@ LUA_API int lua_getmetatable (lua_State *L, int objindex) {
     int res;
     lua_lock(L);
     obj = index2adr(L, objindex);
+    if (luaR_issecret(obj) && !canconvertsecret(L)) {
+        luaG_secreterror(L, obj, "get metatable of");
+    }
     switch (ttype(obj)) {
         case LUA_TTABLE:
             mt = hvalue(obj)->metatable;

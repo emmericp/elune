@@ -119,6 +119,16 @@ case("tainted: C functions refuse to convert secrets", function()
     assert(r[1] == nil and issecretvalue(r[2]))
 end)
 
+case("tainted: C functions see secret tables as type 'secret'", function()
+    expectError("bad argument #1 to 'rawget' %(table expected, got secret%)", function(v) return rawget(v, 1) end, secretwrap({ 1 }))
+    expectError("table expected, got secret", function(v) for _ in pairs(v) do end end, secretwrap({}))
+    expectError("table expected, got secret", function(v) table.insert(v, 1) end, secretwrap({}))
+    expectError("attempt to get metatable of a secret table value %(execution tainted by", function(v) return getmetatable(v) end, secretwrap({}))
+    expectError("attempt to perform boolean test on a secret boolean value", function(v) return assert(v) end, secretwrap(true))
+    local r = expectOk(function(v) return { tostring(v), canaccesstable(v) } end, secretwrap({}))
+    assert(issecretvalue(r[1]) and r[2] == false)
+end)
+
 case("query functions from tainted code", function()
     local r = expectOk(function(v)
         return { issecretvalue(v), canaccessvalue(v), canaccessvalue(1), canaccesssecrets(), hasanysecretvalues(1, v) }
