@@ -196,7 +196,7 @@ typedef struct UpVal {
     CommonHeader;                                                                                                      \
     lu_byte isC;                                                                                                       \
     lu_byte nupvalues;                                                                                                 \
-    lu_byte secretargs; /* LUA_SECRETARGS_* policy (C functions only) */                                             \
+    lu_byte secretargs; /* LUA_SECRETARGS_* policy (C functions only) */                                               \
     uint_least32_t nopencalls;                                                                                         \
     GCObject *gclist;                                                                                                  \
     struct Table *env;                                                                                                 \

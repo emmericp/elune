@@ -69,7 +69,8 @@ static int secret_canaccessallvalues (lua_State *L) {
 
 static int secret_canaccesstable (lua_State *L) {
     luaL_checktype(L, 1, LUA_TTABLE);
-    lua_pushboolean(L, lua_cansecret(L) || (!lua_issecret(L, 1) && !(lua_gettablesecrecy(L, 1) & LUA_TABLESECRET_FORBIDDEN)));
+    lua_pushboolean(L, lua_cansecret(L) ||
+                           (!lua_issecret(L, 1) && !(lua_gettablesecrecy(L, 1) & LUA_TABLESECRET_FORBIDDEN)));
     return 1;
 }
 

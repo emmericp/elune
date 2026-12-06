@@ -623,7 +623,8 @@ void luaG_secreterror (lua_State *L, const TValue *o, const char *op) {
     const char *name = NULL;
     const char *t = luaT_typenames[ttype(o)];
     const char *taint = secrettaint(L);
-    const char *kind = (isLua(L->ci) && isinstack(L->ci, o)) ? getobjname(L, L->ci, cast_int(o - L->base), &name) : NULL;
+    const char *kind =
+        (isLua(L->ci) && isinstack(L->ci, o)) ? getobjname(L, L->ci, cast_int(o - L->base), &name) : NULL;
     if (kind && taint) {
         luaG_runerror(L, "attempt to %s %s '%s' (a secret %s value, while execution tainted by '%s')", op, kind, name,
                       t, taint);
