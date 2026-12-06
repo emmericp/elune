@@ -63,6 +63,7 @@ LUALIB_API int luaopen_elune_os (lua_State *L);
 LUALIB_API int luaopen_elune_math (lua_State *L);
 LUALIB_API int luaopen_elune_string (lua_State *L);
 LUALIB_API int luaopen_elune_table (lua_State *L);
+LUALIB_API int luaopen_elune_secrets (lua_State *L);
 LUALIB_API int luaopen_elune (lua_State *L);
 
 /* }====================================================================== */

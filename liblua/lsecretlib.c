@@ -254,13 +254,14 @@ static const struct {
 #undef AT
 #undef PT
 
-static void setpolicies (lua_State *L) {
+/* sets policies on the functions found in the table at 'env' */
+static void setpolicies (lua_State *L, int env) {
     size_t i;
     for (i = 0; i < sizeof(secret_policies) / sizeof(secret_policies[0]); i++) {
         if (secret_policies[i].lib == NULL) {
-            lua_getglobal(L, secret_policies[i].name);
+            lua_getfield(L, env, secret_policies[i].name);
         } else {
-            lua_getglobal(L, secret_policies[i].lib);
+            lua_getfield(L, env, secret_policies[i].lib);
             if (!lua_istable(L, -1)) {
                 lua_pop(L, 1);
                 continue;
@@ -280,6 +281,15 @@ LUALIB_API int luaopen_secrets (lua_State *L) {
     lua_pop(L, 1);
     luaL_register(L, LUA_DBLIBNAME, secret_debug);
     lua_pop(L, 1);
-    setpolicies(L);
+    setpolicies(L, LUA_GLOBALSINDEX);
+    return 0;
+}
+
+/* reference environment: the game's functions only, without the debug helpers */
+LUALIB_API int luaopen_elune_secrets (lua_State *L) {
+    lua_pushvalue(L, LUA_ENVIRONINDEX);
+    luaL_setfuncs(L, secret_globals, 0);
+    lua_pop(L, 1);
+    setpolicies(L, LUA_ENVIRONINDEX);
     return 0;
 }
