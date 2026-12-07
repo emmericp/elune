@@ -569,7 +569,12 @@ static int db_stack (lua_State *L) {
         }
 
         lua_getinfo(L1, "Snl", &ar);
-        lua_pushfstring(L, "%s:", ar.short_src);
+        /* the game names a chunk in brackets, as it does "[C]" and "[string ...]" */
+        if (ar.short_src[0] == '[') {
+            lua_pushfstring(L, "%s:", ar.short_src);
+        } else {
+            lua_pushfstring(L, "[%s]:", ar.short_src);
+        }
 
         if (ar.currentline > 0) {
             lua_pushfstring(L, "%d:", ar.currentline);
@@ -580,7 +585,7 @@ static int db_stack (lua_State *L) {
             case 'l':
             case 'f':
             case 'm':
-                lua_pushfstring(L, " in function `%s'", ar.name);
+                lua_pushfstring(L, " in function '%s'", ar.name);
                 break;
             default: {
                 if (*ar.what == 'm') {
