@@ -604,7 +604,12 @@ void luaG_typeerror (lua_State *L, const TValue *o, const char *op) {
     const char *name = NULL;
     const char *t = luaT_typenames[ttype(o)];
     const char *kind = (isinstack(L->ci, o)) ? getobjname(L, L->ci, cast_int(o - L->base), &name) : NULL;
-    /* the game leaves out a field it can't name ("attempt to call a nil value") */
+    /* the game words every call of something that isn't a function alike, whatever it is and
+     * whatever names it: "attempt to call a nil value" */
+    if (strcmp(op, "call") == 0) {
+        luaG_runerror(L, "attempt to call a nil value");
+    }
+    /* and leaves out a name it can't work out */
     if (kind && !(name[0] == '?' && name[1] == '\0')) {
         luaG_runerror(L, "attempt to %s %s '%s' (a %s value)", op, kind, name, t);
     } else {
