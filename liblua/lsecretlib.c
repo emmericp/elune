@@ -245,6 +245,7 @@ static const struct {
     { NULL, "strconcat", AT },
     { NULL, "strjoin", AT },
     { NULL, "tostring", AT },
+    { "string", "concat", AT },
     { "string", "format", AT },
     { "string", "join", AT },
     /* in game, print accepts secrets */
